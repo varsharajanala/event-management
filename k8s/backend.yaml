@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: event-backend
+  namespace: event-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: event-backend
+  template:
+    metadata:
+      labels:
+        app: event-backend
+    spec:
+      containers:
+        - name: event-backend
+          image: varsharajanala/event-backend:v1
+          ports:
+            - containerPort: 2025
+          env:
+            # Let the pod connect to MySQL running on your Windows host
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:mysql://host.docker.internal:3306/event
+            - name: SPRING_DATASOURCE_USERNAME
+              value: root
+            - name: SPRING_DATASOURCE_PASSWORD
+              value: admin
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: event-backend
+  namespace: event-app
+spec:
+  selector:
+    app: event-backend
+  ports:
+    - port: 2025
+      targetPort: 2025
+  type: ClusterIP

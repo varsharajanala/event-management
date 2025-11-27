@@ -1,0 +1,64 @@
+---
+- name: Deploy Event Management Full Stack using Docker
+  hosts: local
+  become: false
+
+  tasks:
+    - name: Pull backend image
+      ansible.builtin.command: docker pull varsharajanala/event-backend:v1
+
+    - name: Pull frontend image
+      ansible.builtin.command: docker pull varsharajanala/event-frontend:v1
+
+    # ---------- Clean up old backend containers by port (2025) ----------
+    - name: Stop any container using port 2025
+      ansible.builtin.shell: |
+        ids=$(docker ps -q --filter "publish=2025")
+        if [ -n "$ids" ]; then
+          docker stop $ids
+          docker rm $ids
+        fi
+      register: backend_port_cleanup
+      ignore_errors: true
+
+    # ---------- Clean up named backend container ----------
+    - name: Stop existing backend container if running
+      ansible.builtin.command: docker stop event-backend
+      register: stop_backend
+      failed_when: false
+
+    - name: Remove existing backend container if present
+      ansible.builtin.command: docker rm event-backend
+      register: rm_backend
+      failed_when: false
+
+    # ---------- Clean up named frontend container ----------
+    - name: Stop existing frontend container if running
+      ansible.builtin.command: docker stop event-frontend
+      register: stop_frontend
+      failed_when: false
+
+    - name: Remove existing frontend container if present
+      ansible.builtin.command: docker rm event-frontend
+      register: rm_frontend
+      failed_when: false
+
+    # ---------- Run backend ----------
+    - name: Run backend container
+      ansible.builtin.command: >
+        docker run -d
+        --name event-backend
+        -p 2026:2025
+        varsharajanala/event-backend:v1
+      register: run_backend
+      failed_when: run_backend.rc != 0
+
+    # ---------- Run frontend ----------
+    - name: Run frontend container
+      ansible.builtin.command: >
+        docker run -d
+        --name event-frontend
+        -p 3000:80
+        varsharajanala/event-frontend:v1
+      register: run_frontend
+      failed_when: run_frontend.rc != 0
